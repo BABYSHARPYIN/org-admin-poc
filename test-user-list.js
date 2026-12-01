@@ -42,7 +42,13 @@ check(!html.includes("当前组织"), "user list should not show the 当前组�
 check(!html.includes("清除选择"), "user list should not show 清除选择");
 check(!html.includes("全部用户"), "org tree should not include a synthetic 全部用户 node");
 check(!html.includes("tree-badge"), "org tree should not render member counts");
-check(html.includes("<h2>组织信息</h2>"), "organization tree heading should be 组织信息");
+check(html.includes('id="org-filter"'), "organization tree should be a filter control on the user list");
+check(!html.includes('class="org-pane"'), "user list should not keep a side organization pane");
+check(html.includes("主要岗位") && html.includes("兼职岗"), "user info should separate 主要岗位 and 兼职岗");
+check(
+  html.includes("组织单位标示") && html.includes("岗位名称") && html.includes("兼职组织单位标示") && html.includes("兼职岗位名称"),
+  "post fields should use the customer API labels"
+);
 check(!html.includes('id="filter-hint"'), "org filter chip markup should be removed");
 check(!html.includes('id="clear-filter"'), "clear-selection control should be removed");
 const searchFn = html.match(/function currentUserResults\(\) \{[\s\S]*?return list;\s*\}/);
@@ -224,7 +230,7 @@ async function main() {
     }
     const liu = snapshot.rows.find((row) => row[1] === "liuyang");
     check(!!liu, "刘洋 should be on the first page");
-    if (liu) check(liu[4] === "星河科技集团", "users without an org membership should show the root name, got " + liu[4]);
+    if (liu) check(liu[4] === "—", "users without an organization should show — in the list, got " + liu[4]);
 
     const byJob = await evaluate(`(() => {
       const input = document.getElementById("user-search");
@@ -306,11 +312,49 @@ async function main() {
       return Array.from(document.querySelectorAll("#user-tbody tr")).map((tr) => tr.children[1].textContent.trim()).sort();
     })()`);
     check(
-      narrowed.join(",") === "yinyue,zhangwei",
-      "org filter and customer-info search should combine, got " + JSON.stringify(narrowed)
+      narrowed.join(",") === "zhangwei",
+      "checking only 研发部 should not cascade to child posts, got " + JSON.stringify(narrowed)
+    );
+
+    const multi = await evaluate(`(() => {
+      const clickNode = (name) => {
+        const label = Array.from(document.querySelectorAll("#org-tree .tree-label")).find((el) => el.textContent === name);
+        label.closest(".tree-row").click();
+      };
+      clickNode("产品经理");
+      const both = Array.from(document.querySelectorAll("#user-tbody tr")).map((tr) => tr.children[1].textContent.trim()).sort();
+      clickNode("研发部");
+      clickNode("产品经理");
+      const input = document.getElementById("user-search");
+      input.value = "";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      clickNode("销售部");
+      const partTime = Array.from(document.querySelectorAll("#user-tbody tr")).map((tr) => tr.children[1].textContent.trim()).sort();
+      clickNode("销售部");
+      clickNode("星河数据子公司");
+      const parentOnly = Array.from(document.querySelectorAll("#user-tbody tr")).map((tr) => tr.children[1].textContent.trim());
+      const active = document.querySelectorAll("#org-tree .tree-row.active").length;
+      clickNode("星河数据子公司");
+      return { both, partTime, parentOnly, active };
+    })()`);
+    check(
+      multi.both.join(",") === "yinyue,zhangwei",
+      "checking 研发部 and 产品经理 should union those nodes only, got " + JSON.stringify(multi.both)
+    );
+    check(
+      multi.partTime.join(",") === "zhangwei",
+      "part-time org 销售部 should find 张伟 without his primary node, got " + JSON.stringify(multi.partTime)
+    );
+    check(
+      multi.parentOnly.join(",") === "" && multi.active === 1,
+      "checking only the parent of a part-time org should not cascade, got " + JSON.stringify(multi)
     );
 
     const drawer = await evaluate(`(() => {
+      document.querySelectorAll("#org-tree .tree-row.active").forEach((row) => row.click());
+      const input = document.getElementById("user-search");
+      input.value = "yinyue";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
       const row = Array.from(document.querySelectorAll("#user-tbody tr")).find((tr) => tr.children[1].textContent.trim() === "yinyue");
       row.querySelector("[data-view]").click();
       const form = document.getElementById("user-form");
@@ -333,13 +377,18 @@ async function main() {
         employeeReadonly: document.getElementById("uf-employee-no").readOnly,
         employeeDisabled: document.getElementById("uf-employee-no").disabled,
         ssoButtonPresent: !!document.getElementById("btn-sso-login"),
+        orgName: document.getElementById("uf-org-name").textContent.trim(),
+        jobName: document.getElementById("uf-job-name").textContent.trim(),
+        partTime: document.getElementById("uf-part-time-posts").textContent.trim(),
       };
     })()`);
     check(drawer.title === "用户信息", "opening 尹悦 should title the drawer 用户信息, got " + drawer.title);
     check(
-      drawer.labels.join(" / ") === "姓名 / 账号 / 邮箱 / 手机号 / 账号类型 / SSO_ID",
+      drawer.labels.join(" / ") === "姓名 / 账号 / 邮箱 / 手机号 / 账号类型 / SSO_ID / 主要岗位 / 兼职岗",
       "edit drawer fields should follow production order plus the POC-only fields, got " + drawer.labels.join(" / ")
     );
+    check(drawer.orgName === "研发部" && drawer.jobName === "产品经理", "尹悦 primary post should split org and job, got " + drawer.orgName + " / " + drawer.jobName);
+    check(drawer.partTime === "—", "尹悦 should have no part-time posts, got " + drawer.partTime);
     check(drawer.emailPlaceholder === "请输入邮箱地址", "邮箱 placeholder should be 请输入邮箱地址, got " + drawer.emailPlaceholder);
     check(drawer.phonePlaceholder === "请输入手机号", "手机号 placeholder should be 请输入手机号, got " + drawer.phonePlaceholder);
     check(!drawer.multiple, "账号类型 should be a single-select");
@@ -398,10 +447,58 @@ async function main() {
     check(kb.hasEditor && kb.hasViewer && kb.hasOwner, "knowledge-base resource roles should stay 编辑者 / 使用者 / 所有者");
     check(!kb.forbidden, "knowledge-base page should not introduce 功能角色");
 
+    const posts = await evaluate(`(() => {
+      document.querySelector('[data-close="modal-user"]').click();
+      const input = document.getElementById("user-search");
+      input.value = "zhangwei";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      document.querySelector("#user-tbody [data-view]").click();
+      const primary = {
+        orgCode: document.getElementById("uf-org-code").textContent.trim(),
+        orgName: document.getElementById("uf-org-name").textContent.trim(),
+        jobCode: document.getElementById("uf-job-code").textContent.trim(),
+        jobName: document.getElementById("uf-job-name").textContent.trim(),
+      };
+      const partTime = document.getElementById("uf-part-time-posts").innerText.trim();
+      document.querySelector('[data-close="modal-user"]').click();
+      input.value = "liuyang";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      document.querySelector("#user-tbody [data-view]").click();
+      const empty = {
+        orgName: document.getElementById("uf-org-name").textContent.trim(),
+        jobName: document.getElementById("uf-job-name").textContent.trim(),
+        partTime: document.getElementById("uf-part-time-posts").textContent.trim(),
+        primaryText: document.getElementById("uf-primary-post").textContent,
+      };
+      document.querySelector('[data-close="modal-user"]').click();
+      input.value = "";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      const root = Array.from(document.querySelectorAll("#org-tree .tree-label")).find((el) => el.textContent === "星河科技集团").closest(".tree-row");
+      root.click();
+      const rootAccounts = Array.from(document.querySelectorAll("#user-tbody tr")).map((tr) => tr.children[1].textContent.trim()).sort();
+      root.click();
+      return { primary, partTime, empty, rootAccounts };
+    })()`);
+    check(
+      posts.primary.orgCode === "d2" && posts.primary.orgName === "研发部" && posts.primary.jobCode === "JOB-PM" && posts.primary.jobName === "产品经理",
+      "张伟 primary post should use ORG/JOB fields, got " + JSON.stringify(posts.primary)
+    );
+    check(
+      posts.partTime.includes("兼职组织单位名称") && posts.partTime.includes("销售部") && posts.partTime.includes("人力资源部") && posts.partTime.includes("销售经理") && posts.partTime.includes("HRBP"),
+      "张伟 part-time posts should be listed separately, got " + posts.partTime
+    );
+    check(
+      posts.empty.orgName === "—" && posts.empty.jobName === "—" && posts.empty.partTime === "—" && !posts.empty.primaryText.includes("星河科技集团"),
+      "a user with no organization should show — rather than the root name, got " + JSON.stringify(posts.empty)
+    );
+    check(
+      posts.rootAccounts.includes("liuyang") && !posts.rootAccounts.includes("zhangwei") && !posts.rootAccounts.includes("wangqiang"),
+      "root filter includes users with no organization and not descendant members, got " + JSON.stringify(posts.rootAccounts)
+    );
+
     const syncOnly = await evaluate(`(() => {
       document.querySelector('[data-page="org-users"]').click();
-      const active = document.querySelector("#org-tree .tree-row.active");
-      if (active) active.click();
+      document.querySelectorAll("#org-tree .tree-row.active").forEach((row) => row.click());
       const search = document.getElementById("user-search");
       search.value = "zhangwei";
       search.dispatchEvent(new Event("input"));

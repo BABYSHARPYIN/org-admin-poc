@@ -1210,7 +1210,19 @@ table.data tr:hover td { background: #fafafa; }
   .list-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; flex-shrink:0; }
   .list-toolbar .btn-primary { min-width:88px; background:#1f1f1f; border-color:#1f1f1f; border-radius:6px; }
   .list-toolbar .btn-primary:hover:not(:disabled) { background:#000; border-color:#000; }
-  .toolbar-right { display:flex; align-items:center; gap:8px; margin-left:auto; }
+  .toolbar-right { display:flex; align-items:center; gap:8px; margin-left:auto; flex-wrap:wrap; justify-content:flex-end; }
+  .org-filter { position:relative; }
+  .org-filter-toggle { height:32px; padding:0 12px; border-radius:6px; background:#fff; }
+  .org-filter-toggle[aria-expanded="true"] { color:var(--link); border-color:#91caff; background:#f8fbff; }
+  .org-filter-panel { position:fixed; z-index:40; width:320px; max-height:min(420px, calc(100vh - 24px)); overflow:auto; background:#fff; border:1px solid #f0f0f0; border-radius:8px; box-shadow:0 8px 24px rgba(0,0,0,.12); }
+  .org-filter-hint { margin:0; padding:10px 12px 0; color:var(--text-tertiary); font-size:12px; line-height:1.5; }
+  .org-filter .tree { padding-top:4px; }
+  .tree-check { width:14px; height:14px; margin:0; flex:none; accent-color:#1677ff; pointer-events:none; }
+  .post-block { background:#fafafa; border:1px solid #f0f0f0; border-radius:6px; padding:8px 10px; }
+  .post-block + .post-block { margin-top:8px; }
+  .post-line { display:flex; gap:8px; font-size:13px; line-height:1.7; }
+  .post-line span { color:var(--text-tertiary); width:8.5em; flex:none; }
+  .post-empty { color:var(--text-secondary); }
   #page-org-users .check-col, #page-org-users .selection-bar { display:none; }
   #page-org-users.is-selecting .check-col { display:table-cell; }
   #page-org-users.is-selecting .selection-bar { display:flex; }
@@ -1332,34 +1344,24 @@ table.data tr:hover td { background: #fafafa; }
       <div class="content">
         <section class="page active" id="page-org-users">
           <div class="workspace-card">
-            <aside class="org-pane">
-              <div class="org-pane-head">
-                <h2>组织信息</h2>
-                <div class="btn-group">
-                  <button class="btn org-action" type="button" id="btn-refresh-org"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg>刷新组织</button>
-                  <button class="btn org-action" type="button" id="btn-org-sync-details" aria-haspopup="dialog"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg>同步记录<span class="org-sync-failure-icon" id="org-sync-failure-icon" hidden role="img" aria-label="最近一次同步失败"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3v1"/></svg></span></button>
-                </div>
-              </div>
-              <div class="panel-body">
-                <div class="tree" id="org-tree"></div>
-              </div>
-              <div class="org-sync-area">
-                <details class="org-sync-demo"><summary>演示场景</summary>
-                  <div class="org-sync-demo-controls">
-                    <label>触发方式<select class="input" id="org-sync-demo-source"><option value="manual">手动刷新</option><option value="scheduled">定时任务</option></select></label>
-                    <label>同步结果<select class="input" id="org-sync-demo-result"><option value="success">更新成功</option><option value="pending">需要管理员确认</option><option value="failure">同步失败</option></select></label>
-                    <button class="btn btn-sm" id="org-sync-demo-start" type="button">开始演示</button>
-                  </div><p>模拟后台处理，结果会更新至同步记录；刷新页面将重置全部演示数据。</p>
-                </details>
-              </div>
-            </aside>
             <div class="user-pane">
               <h1 id="organization-page-title">用户列表</h1>
               <div class="list-toolbar">
                 <button class="btn btn-primary" type="button" id="btn-create-user">新增用户</button>
-                <div class="search-box icon-right">
-                  <input class="input" id="user-search" aria-label="搜索用户" placeholder="请输入搜索内容" />
-                  <span class="search-ico" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
+                <div class="toolbar-right">
+                  <div class="org-filter" id="org-filter">
+                    <button class="btn org-filter-toggle" type="button" id="org-filter-toggle" aria-haspopup="listbox" aria-expanded="false" aria-controls="org-filter-panel">组织</button>
+                    <div class="org-filter-panel" id="org-filter-panel" hidden>
+                      <p class="org-filter-hint">勾选节点只包含直接属于该节点的用户，不包含下级。未分配组织的用户归在根节点下。</p>
+                      <div class="tree" id="org-tree" role="group" aria-label="组织"></div>
+                    </div>
+                  </div>
+                  <button class="btn org-action" type="button" id="btn-refresh-org"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg>刷新组织</button>
+                  <button class="btn org-action" type="button" id="btn-org-sync-details" aria-haspopup="dialog"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg>同步记录<span class="org-sync-failure-icon" id="org-sync-failure-icon" hidden role="img" aria-label="最近一次同步失败"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3v1"/></svg></span></button>
+                  <div class="search-box icon-right">
+                    <input class="input" id="user-search" aria-label="搜索用户" placeholder="请输入搜索内容" />
+                    <span class="search-ico" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
+                  </div>
                 </div>
               </div>
               <div class="table-wrap">
@@ -1383,6 +1385,13 @@ table.data tr:hover td { background: #fafafa; }
                 <div class="pager" id="user-pager" aria-label="分页"></div>
                 <span class="sr-only" id="user-pagination-label">显示 0 人</span>
               </div>
+              <details class="org-sync-demo"><summary>演示场景</summary>
+                <div class="org-sync-demo-controls">
+                  <label>触发方式<select class="input" id="org-sync-demo-source"><option value="manual">手动刷新</option><option value="scheduled">定时任务</option></select></label>
+                  <label>同步结果<select class="input" id="org-sync-demo-result"><option value="success">更新成功</option><option value="pending">需要管理员确认</option><option value="failure">同步失败</option></select></label>
+                  <button class="btn btn-sm" id="org-sync-demo-start" type="button">开始演示</button>
+                </div><p>模拟后台处理，结果会更新至同步记录；刷新页面将重置全部演示数据。</p>
+              </details>
             </div>
           </div>
         </section>
@@ -1487,6 +1496,19 @@ table.data tr:hover td { background: #fafafa; }
           <div class="form-row">
             <label for="uf-employee-no">SSO_ID</label>
             <input class="input" id="uf-employee-no" readonly disabled />
+          </div>
+          <div class="form-row" id="uf-primary-row">
+            <label>主要岗位</label>
+            <div class="post-block" id="uf-primary-post">
+              <div class="post-line"><span>组织单位标示</span><b id="uf-org-code"></b></div>
+              <div class="post-line"><span>组织单位名称</span><b id="uf-org-name"></b></div>
+              <div class="post-line"><span>岗位标示</span><b id="uf-job-code"></b></div>
+              <div class="post-line"><span>岗位名称</span><b id="uf-job-name"></b></div>
+            </div>
+          </div>
+          <div class="form-row" id="uf-part-time-row">
+            <label>兼职岗</label>
+            <div id="uf-part-time-posts"></div>
           </div>
         </form>
       </div>
@@ -1802,7 +1824,30 @@ table.data tr:hover td { background: #fafafa; }
   }
 
   const CUSTOMER_DIRECTORY = {
-    XH10021: { orgId: "d2", info: buildCustomerInfo({ employeeNo: "XH10021", name: "张伟", org: "星河科技集团/星河智造子公司/研发部", job: "产品经理", staffStatus: "在职" }) },
+    XH10021: {
+      orgId: "d2",
+      jobCode: "JOB-PM",
+      jobName: "产品经理",
+      partTime: [
+        { orgId: "d3", jobCode: "JOB-SM", jobName: "销售经理" },
+        { orgId: "d4", jobCode: "JOB-HR", jobName: "HRBP" },
+      ],
+      info: buildCustomerInfo({
+        employeeNo: "XH10021",
+        name: "张伟",
+        org: "星河科技集团/星河智造子公司/研发部",
+        job: "产品经理",
+        ORG_CODE: "d2",
+        ORG_NAME: "研发部",
+        JOB_CODE: "JOB-PM",
+        JOB_NAME: "产品经理",
+        ORG_LIST: [
+          { ORG_CODE2: "d3", ORG_NAME2: "销售部", JOB_CODE2: "JOB-SM", JOB_NAME2: "销售经理" },
+          { ORG_CODE2: "d4", ORG_NAME2: "人力资源部", JOB_CODE2: "JOB-HR", JOB_NAME2: "HRBP" },
+        ],
+        staffStatus: "在职",
+      }),
+    },
     XH10022: { orgId: "d1-1", info: buildCustomerInfo({ employeeNo: "XH10022", name: "李娜", org: "星河科技集团/星河智造子公司/生产部/生产1部", job: "生产主管", staffStatus: "在职" }) },
     XH10023: { orgId: "p3", info: buildCustomerInfo({ employeeNo: "XH10023", name: "王强", org: "星河科技集团/星河智造子公司/生产部/生产1部/操作工", job: "操作工", staffStatus: "在职" }) },
     XH10024: { orgId: "p6", info: buildCustomerInfo({ employeeNo: "XH10024", name: "赵敏", org: "星河科技集团/星河智造子公司/研发部/算法工程师", job: "算法工程师", staffStatus: "在职" }) },
@@ -1849,7 +1894,7 @@ table.data tr:hover td { background: #fafafa; }
 
   const state = {
     page: "org-users",
-    selectedOrgId: null,
+    selectedOrgIds: new Set(),
     expanded: new Set(["c1", "s1", "d1", "d1-1", "d2", "s2"]),
     userSearch: "",
     userPage: 1,
@@ -2015,6 +2060,31 @@ table.data tr:hover td { background: #fafafa; }
     return users.filter((user) => user.orgId && ids.has(user.orgId));
   }
 
+  function rootOrgId() {
+    return orgTree[0] ? orgTree[0].id : null;
+  }
+
+  function directOrgIds(user) {
+    const ids = [];
+    if (user.orgId) ids.push(user.orgId);
+    (user.partTimePosts || []).forEach((post) => {
+      if (post.orgId) ids.push(post.orgId);
+    });
+    return ids;
+  }
+
+  function userBelongsToOrgNode(user, orgId) {
+    if (!orgId) return false;
+    const direct = directOrgIds(user);
+    if (direct.includes(orgId)) return true;
+    return !direct.length && orgId === rootOrgId();
+  }
+
+  function usersForOrgFilter() {
+    if (!state.selectedOrgIds.size) return users.slice();
+    return users.filter((user) => [...state.selectedOrgIds].some((orgId) => userBelongsToOrgNode(user, orgId)));
+  }
+
   function ancestorIds(orgId) {
     const ids = [];
     function dfs(nodes, stack) {
@@ -2033,8 +2103,37 @@ table.data tr:hover td { background: #fafafa; }
   }
 
   function clearOrgMembership(user) {
-    user.orgId = orgTree[0]?.id || null;
+    user.orgId = null;
     user.pendingOrgId = null;
+    user.jobCode = "";
+    user.jobName = "";
+    user.partTimePosts = [];
+  }
+
+  function parseCustomerInfo(info) {
+    if (!info) return {};
+    try {
+      const parsed = JSON.parse(info);
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch (error) {
+      return {};
+    }
+  }
+
+  function assignPosts(user, record) {
+    const parsed = parseCustomerInfo(record && record.info);
+    const listed = Array.isArray(record && record.partTime)
+      ? record.partTime
+      : (Array.isArray(parsed.ORG_LIST) ? parsed.ORG_LIST.map((item) => ({
+          orgId: item.ORG_CODE2 || "",
+          jobCode: item.JOB_CODE2 || "",
+          jobName: item.JOB_NAME2 || "",
+        })) : []);
+    user.jobCode = (record && record.jobCode) || parsed.JOB_CODE || "";
+    user.jobName = (record && record.jobName) || parsed.JOB_NAME || parsed.job || "";
+    user.partTimePosts = listed
+      .filter((post) => post && post.orgId)
+      .map((post) => ({ orgId: post.orgId, jobCode: post.jobCode || "", jobName: post.jobName || "" }));
   }
 
   function clearEmployeeBinding(user) {
@@ -2089,11 +2188,15 @@ table.data tr:hover td { background: #fafafa; }
       if (!findNode(orgId)) {
         user.orgId = orgTree[0]?.id || null;
         user.pendingOrgId = orgId;
+        user.jobCode = "";
+        user.jobName = "";
+        user.partTimePosts = [];
         logOrgAnomaly(user, orgId);
         return "org_pending";
       }
       user.orgId = orgId;
       user.pendingOrgId = null;
+      assignPosts(user, record);
       return "matched";
     } finally {
       user.roleIds = roles;
@@ -2164,6 +2267,7 @@ table.data tr:hover td { background: #fafafa; }
       if (!user.pendingOrgId || !findNode(user.pendingOrgId)) return;
       user.orgId = user.pendingOrgId;
       user.pendingOrgId = null;
+      assignPosts(user, { info: user.customerInfo });
     });
   }
 
@@ -2173,8 +2277,83 @@ table.data tr:hover td { background: #fafafa; }
     if (user) reflectEmployeeFields(user);
   }
 
+  const EMPTY_POST = "—";
+
+  function showPostValue(value) {
+    const text = String(value || "").trim();
+    return text || EMPTY_POST;
+  }
+
+  function describePlacement(orgId, jobCode, jobName) {
+    const node = orgId ? findNode(orgId) : null;
+    if (!node) return null;
+    if (node.type === "position") {
+      const parent = getParent(node.id);
+      return {
+        orgCode: parent ? parent.id : "",
+        orgName: parent ? parent.name : "",
+        jobCode: jobCode || node.id,
+        jobName: jobName || node.name,
+      };
+    }
+    return {
+      orgCode: node.id,
+      orgName: node.name,
+      jobCode: jobCode || "",
+      jobName: jobName || "",
+    };
+  }
+
+  function partTimeViews(user) {
+    return (user.partTimePosts || []).map((post) => describePlacement(post.orgId, post.jobCode, post.jobName)).filter(Boolean);
+  }
+
+  function setPostValue(id, value) {
+    document.getElementById(id).textContent = showPostValue(value);
+  }
+
+  function renderUserPosts(user) {
+    const primary = user && user.orgId ? describePlacement(user.orgId, user.jobCode, user.jobName) : null;
+    setPostValue("uf-org-code", primary && primary.orgCode);
+    setPostValue("uf-org-name", primary && primary.orgName);
+    setPostValue("uf-job-code", primary && primary.jobCode);
+    setPostValue("uf-job-name", primary && primary.jobName);
+    const host = document.getElementById("uf-part-time-posts");
+    const posts = user ? partTimeViews(user) : [];
+    host.replaceChildren();
+    if (!posts.length) {
+      const empty = document.createElement("div");
+      empty.className = "post-empty";
+      empty.textContent = EMPTY_POST;
+      host.appendChild(empty);
+      return;
+    }
+    posts.forEach((post) => {
+      const block = document.createElement("div");
+      block.className = "post-block";
+      [
+        ["兼职组织单位标示", post.orgCode],
+        ["兼职组织单位名称", post.orgName],
+        ["兼职岗位标示", post.jobCode],
+        ["兼职岗位名称", post.jobName],
+      ].forEach(([label, value]) => {
+        const line = document.createElement("div");
+        line.className = "post-line";
+        const name = document.createElement("span");
+        name.textContent = label;
+        const text = document.createElement("b");
+        text.textContent = showPostValue(value);
+        line.appendChild(name);
+        line.appendChild(text);
+        block.appendChild(line);
+      });
+      host.appendChild(block);
+    });
+  }
+
   function reflectEmployeeFields(user) {
     document.getElementById("uf-employee-no").value = user.employeeNo || "";
+    renderUserPosts(user);
   }
 
   function typeIcon(type) {
@@ -2303,7 +2482,7 @@ table.data tr:hover td { background: #fafafa; }
   function renderOrgTree(container, opts = {}) {
     const {
       picker = false,
-      selectedId = state.selectedOrgId,
+      selectedId = null,
       onSelect,
       filterQuery = "",
     } = opts;
@@ -2322,7 +2501,8 @@ table.data tr:hover td { background: #fafafa; }
 
         const rowEl = document.createElement("div");
         rowEl.className = "tree-row";
-        if (selectedId === n.id) rowEl.classList.add("active");
+        const checked = picker ? selectedId === n.id : state.selectedOrgIds.has(n.id);
+        if (checked) rowEl.classList.add("active");
 
         const toggle = document.createElement("button");
         toggle.type = "button";
@@ -2347,6 +2527,15 @@ table.data tr:hover td { background: #fafafa; }
         label.title = n.name;
 
         rowEl.appendChild(toggle);
+        if (!picker) {
+          const box = document.createElement("input");
+          box.type = "checkbox";
+          box.className = "tree-check";
+          box.checked = checked;
+          box.tabIndex = -1;
+          box.setAttribute("aria-label", "选择" + n.name);
+          rowEl.appendChild(box);
+        }
         rowEl.appendChild(ico);
         rowEl.appendChild(label);
         if (!picker && depth === 0 && hasChildren) {
@@ -2375,7 +2564,8 @@ table.data tr:hover td { background: #fafafa; }
             if (onSelect) onSelect(n);
             return;
           }
-          state.selectedOrgId = state.selectedOrgId === n.id ? null : n.id;
+          if (state.selectedOrgIds.has(n.id)) state.selectedOrgIds.delete(n.id);
+          else state.selectedOrgIds.add(n.id);
           state.userPage = 1;
           renderMainTree();
           renderUsers();
@@ -2398,9 +2588,46 @@ table.data tr:hover td { background: #fafafa; }
     container.appendChild(renderNodes(rootNodes, 0));
   }
 
-  function renderMainTree() {
-    renderOrgTree(document.getElementById("org-tree"));
+  function updateOrgFilterToggle() {
+    const button = document.getElementById("org-filter-toggle");
+    if (!button) return;
+    const names = [...state.selectedOrgIds].map((id) => (findNode(id) ? findNode(id).name : id));
+    button.textContent = !names.length ? "组织" : (names.length === 1 ? "组织：" + names[0] : "组织：" + names.length + " 项");
   }
+
+  function renderMainTree() {
+    const removed = [...state.selectedOrgIds].filter((id) => !findNode(id));
+    removed.forEach((id) => state.selectedOrgIds.delete(id));
+    renderOrgTree(document.getElementById("org-tree"));
+    updateOrgFilterToggle();
+  }
+
+  function placeOrgFilterPanel() {
+    const button = document.getElementById("org-filter-toggle");
+    const panel = document.getElementById("org-filter-panel");
+    const rect = button.getBoundingClientRect();
+    const width = 320;
+    panel.style.top = Math.round(rect.bottom + 6) + "px";
+    panel.style.left = Math.round(Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8))) + "px";
+  }
+
+  document.getElementById("org-filter-toggle").addEventListener("click", (event) => {
+    event.stopPropagation();
+    const panel = document.getElementById("org-filter-panel");
+    const open = panel.hidden;
+    if (open) placeOrgFilterPanel();
+    panel.hidden = !open;
+    document.getElementById("org-filter-toggle").setAttribute("aria-expanded", String(open));
+  });
+  window.addEventListener("resize", () => {
+    if (!document.getElementById("org-filter-panel").hidden) placeOrgFilterPanel();
+  });
+  document.addEventListener("click", (event) => {
+    const filter = document.getElementById("org-filter");
+    if (filter.contains(event.target)) return;
+    document.getElementById("org-filter-panel").hidden = true;
+    document.getElementById("org-filter-toggle").setAttribute("aria-expanded", "false");
+  });
 
   // Background synchronization is simulated locally for this frontend-only POC.
   const SYNC_STORAGE_KEY = "org-admin-sync-poc-v1";
@@ -2542,7 +2769,7 @@ table.data tr:hover td { background: #fafafa; }
       orgTree = originalTree;
       users = originalUsers;
     }
-    const keys = ["employeeNo", "customerInfo", "orgId", "pendingOrgId"];
+    const keys = ["employeeNo", "customerInfo", "orgId", "pendingOrgId", "jobCode", "jobName", "partTimePosts"];
     let userChanges = 0;
     candidateUsers.forEach((user) => {
       const before = originalUsers.find((item) => item.id === user.id);
@@ -2551,8 +2778,14 @@ table.data tr:hover td { background: #fafafa; }
         while (id && map.has(id)) { result.push(id); id = map.get(id).parentId; }
         return result.join("/");
       };
+      const changed = (key) => {
+        const left = before[key] ?? null;
+        const right = user[key] ?? null;
+        if (Array.isArray(left) || Array.isArray(right)) return JSON.stringify(left || []) !== JSON.stringify(right || []);
+        return (left || null) !== (right || null);
+      };
       if (before.orgId !== user.orgId || before.pendingOrgId !== user.pendingOrgId || chain(before.orgId, previous) !== chain(user.orgId, next)) stats.affectedUsers += 1;
-      if (keys.some((key) => (before[key] || null) !== (user[key] || null))) userChanges += 1;
+      if (keys.some(changed)) userChanges += 1;
     });
     return { tree, candidateUsers, stats, brief: buildOrgSyncBrief(previous, next, stats, userChanges), baseline: JSON.stringify(orgTree), changed: !!(stats.added || stats.updated || stats.removed || userChanges), protect: (stats.before - stats.after) / stats.before >= 0.3 };
   }
@@ -2596,9 +2829,8 @@ table.data tr:hover td { background: #fafafa; }
       users.forEach((user) => {
         const candidate = orgSyncTask.candidateUsers.find((item) => item.id === user.id);
         if (!candidate) return;
-        ["employeeNo", "customerInfo", "orgId", "pendingOrgId"].forEach((key) => { user[key] = candidate[key]; });
+        ["employeeNo", "customerInfo", "orgId", "pendingOrgId", "jobCode", "jobName", "partTimePosts"].forEach((key) => { user[key] = candidate[key]; });
       });
-      if (state.selectedOrgId && !findNode(state.selectedOrgId)) state.selectedOrgId = null;
       orgSyncTask.status = "success";
       window.__orgLastSuccessAt = Date.now();
       renderMainTree(); renderUsers(); reflectOpenDrawer();
@@ -2684,7 +2916,7 @@ table.data tr:hover td { background: #fafafa; }
   }
 
   function currentUserResults() {
-    let list = state.selectedOrgId ? usersUnderOrg(state.selectedOrgId) : users.slice();
+    let list = usersForOrgFilter();
     const q = state.userSearch.trim().toLowerCase();
     if (q) {
       list = list.filter((user) => {
@@ -2748,7 +2980,7 @@ table.data tr:hover td { background: #fafafa; }
       const orgInfo = orgInfoLabel(user);
       const orgHtml = orgInfo
         ? orgInfo.split(" / ").map((part) => escapeHtml(part)).join("<wbr> / ")
-        : '<span class="muted">--</span>';
+        : '<span class="muted">—</span>';
       const tr = document.createElement("tr");
       tr.innerHTML = `
         <td>${escapeHtml(user.name)}</td>
@@ -2825,6 +3057,7 @@ table.data tr:hover td { background: #fafafa; }
       document.getElementById("uf-phone").value = user.phone || "";
       document.getElementById("uf-employee-no").value = user.employeeNo || "";
       fillAccountType(user.roleIds);
+      renderUserPosts(user);
     } else {
       document.getElementById("uf-id").value = "";
       document.getElementById("uf-name").value = "";
@@ -2834,6 +3067,7 @@ table.data tr:hover td { background: #fafafa; }
       document.getElementById("uf-phone").value = "";
       document.getElementById("uf-employee-no").value = "";
       fillAccountType(["r-user"]);
+      renderUserPosts(null);
     }
     openModal("modal-user");
   }
@@ -2900,8 +3134,11 @@ table.data tr:hover td { background: #fafafa; }
         roleIds: fields.roleIds.slice(),
         employeeNo: "",
         customerInfo: "",
-        orgId: orgTree[0]?.id || null,
+        orgId: null,
         pendingOrgId: null,
+        jobCode: "",
+        jobName: "",
+        partTimePosts: [],
       };
       users.push(user);
       kbCandidateUsers.push({ account: user.account, name: user.name, email: user.email || "" });
