@@ -216,8 +216,9 @@ async function main() {
       assert(page.document.querySelector('#org-tree > .tree-node > .tree-children').classList.contains('collapsed'));
       button().click();
       assert.equal(page.document.querySelectorAll('#org-tree .tree-children.collapsed').length, 0);
-      const pane = page.document.querySelector('.org-pane');
-      assert(pane.lastElementChild.classList.contains('org-sync-area'), 'demo controls belong at the bottom');
+      assert.equal(page.document.querySelector('.org-pane'), null, 'organization tree is a list filter, not a side pane');
+      assert(page.document.querySelector('#page-org-users #org-filter #org-tree'), 'organization tree stays in the user-list filter');
+      assert(page.document.querySelector('#page-org-users .org-sync-demo'), 'demo controls stay on the user list');
       page.assertHealthy();
     } finally { page.dom.window.close(); }
   });
@@ -229,15 +230,16 @@ async function main() {
       search.value = 'liuyang';
       search.dispatchEvent(new page.window.Event('input'));
       const cell = page.document.querySelector('#user-tbody .org-cell');
-      assert.equal(cell?.textContent.trim(), '星河科技集团', 'user without SSO organization must display the root name');
+      assert.equal(cell?.textContent.trim(), '—', 'user without an organization must display —');
       const root = [...page.document.querySelectorAll('#org-tree .tree-label')].find((label) => label.textContent === '星河科技集团')?.closest('.tree-row');
       assert(root, 'root filter must exist');
       root.click();
       assert(page.text('user-tbody').includes('liuyang'), 'root filter must actually include the user');
+      root.click();
       const department = [...page.document.querySelectorAll('#org-tree .tree-label')].find((label) => label.textContent === '研发部')?.closest('.tree-row');
       assert(department, 'department filter must exist');
       department.click();
-      assert(!page.text('user-tbody').includes('liuyang'), 'root membership must not put user in child departments');
+      assert(!page.text('user-tbody').includes('liuyang'), 'no-organization users must not appear under child departments');
       page.get('btn-create-user').click();
       page.get('uf-name').value = '无组织新用户';
       page.get('uf-account').value = 'root-user-test';
@@ -247,7 +249,11 @@ async function main() {
       search.dispatchEvent(new page.window.Event('input'));
       const selected = page.document.querySelector('#org-tree .tree-row.active');
       if (selected) selected.click();
-      assert.equal(page.document.querySelector('#user-tbody .org-cell')?.textContent.trim(), '星河科技集团', 'new user without organization must also belong to root');
+      assert.equal(page.document.querySelector('#user-tbody .org-cell')?.textContent.trim(), '—', 'new user without organization must display —');
+      const rootAgain = [...page.document.querySelectorAll('#org-tree .tree-label')].find((label) => label.textContent === '星河科技集团')?.closest('.tree-row');
+      rootAgain.click();
+      assert(page.text('user-tbody').includes('root-user-test'), 'new user without organization must appear under the root filter');
+      rootAgain.click();
       page.assertHealthy();
     } finally { page.dom.window.close(); }
   });
