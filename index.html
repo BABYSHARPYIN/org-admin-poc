@@ -1212,11 +1212,21 @@ table.data tr:hover td { background: #fafafa; }
   .list-toolbar .btn-primary:hover:not(:disabled) { background:#000; border-color:#000; }
   .toolbar-right { display:flex; align-items:center; gap:8px; margin-left:auto; flex-wrap:wrap; justify-content:flex-end; }
   .org-filter { position:relative; }
-  .org-filter-toggle { height:32px; padding:0 12px; border-radius:6px; background:#fff; }
-  .org-filter-toggle[aria-expanded="true"] { color:var(--link); border-color:#91caff; background:#f8fbff; }
-  .org-filter-panel { position:fixed; z-index:40; width:320px; max-height:min(420px, calc(100vh - 24px)); overflow:auto; background:#fff; border:1px solid #f0f0f0; border-radius:8px; box-shadow:0 8px 24px rgba(0,0,0,.12); }
-  .org-filter-hint { margin:0; padding:10px 12px 0; color:var(--text-tertiary); font-size:12px; line-height:1.5; }
-  .org-filter .tree { padding-top:4px; }
+  .org-filter-toggle { height:32px; min-width:148px; padding:0 28px 0 12px; border-radius:6px; background:#fff; border:1px solid #d9d9d9; justify-content:flex-start; font-size:13px; position:relative; }
+  .org-filter-toggle.is-empty { color:#8c8c8c; }
+  .org-filter-toggle::after { content:""; position:absolute; right:12px; top:50%; width:6px; height:6px; border-right:1.5px solid currentColor; border-bottom:1.5px solid currentColor; transform:translateY(-75%) rotate(45deg); pointer-events:none; }
+  .org-filter-toggle[aria-expanded="true"] { border-color:#1677ff; box-shadow:0 0 0 2px rgba(22,119,255,.12); }
+  .org-filter-panel { position:fixed; z-index:40; width:320px; max-height:min(440px, calc(100vh - 24px)); display:flex; flex-direction:column; overflow:hidden; background:#fff; border:1px solid #f0f0f0; border-radius:8px; box-shadow:0 8px 24px rgba(0,0,0,.12); }
+  .org-filter-switch { position:relative; display:flex; align-items:center; gap:8px; margin:0; padding:10px 12px; border-bottom:1px solid #f0f0f0; font-size:13px; cursor:pointer; user-select:none; }
+  .org-filter-switch input { position:absolute; left:12px; width:36px; height:20px; margin:0; opacity:0; cursor:pointer; }
+  .org-filter-switch-track { width:36px; height:20px; border-radius:999px; background:#d9d9d9; position:relative; flex:none; }
+  .org-filter-switch-track::after { content:""; position:absolute; top:2px; left:2px; width:16px; height:16px; border-radius:50%; background:#fff; box-shadow:0 1px 2px rgba(0,0,0,.2); transition:transform .15s; }
+  .org-filter-switch input:checked + .org-filter-switch-track { background:#1677ff; }
+  .org-filter-switch input:checked + .org-filter-switch-track::after { transform:translateX(16px); }
+  .org-filter-switch input:focus-visible + .org-filter-switch-track { outline:2px solid #1677ff; outline-offset:2px; }
+  .org-filter-hint { margin:0; padding:8px 12px 0; color:var(--text-tertiary); font-size:12px; line-height:1.5; }
+  .org-filter .tree { padding-top:4px; overflow:auto; flex:1 1 auto; min-height:0; }
+  .org-filter-footer { display:flex; justify-content:flex-end; gap:8px; padding:10px 12px; border-top:1px solid #f0f0f0; flex:none; }
   .tree-check { width:14px; height:14px; margin:0; flex:none; accent-color:#1677ff; pointer-events:none; }
   .post-block { background:#fafafa; border:1px solid #f0f0f0; border-radius:6px; padding:8px 10px; }
   .post-block + .post-block { margin-top:8px; }
@@ -1350,14 +1360,23 @@ table.data tr:hover td { background: #fafafa; }
                 <button class="btn btn-primary" type="button" id="btn-create-user">新增用户</button>
                 <div class="toolbar-right">
                   <div class="org-filter" id="org-filter">
-                    <button class="btn org-filter-toggle" type="button" id="org-filter-toggle" aria-haspopup="listbox" aria-expanded="false" aria-controls="org-filter-panel">组织</button>
-                    <div class="org-filter-panel" id="org-filter-panel" hidden>
-                      <p class="org-filter-hint">勾选节点只包含直接属于该节点的用户，不包含下级。未分配组织的用户归在根节点下。</p>
+                    <button class="btn org-filter-toggle is-empty" type="button" id="org-filter-toggle" aria-haspopup="dialog" aria-expanded="false" aria-controls="org-filter-panel">组织</button>
+                    <div class="org-filter-panel" id="org-filter-panel" hidden role="dialog" aria-label="组织筛选">
+                      <label class="org-filter-switch">
+                        <input type="checkbox" id="org-filter-include-children" role="switch" />
+                        <span class="org-filter-switch-track" aria-hidden="true"></span>
+                        <span>包含下级节点</span>
+                      </label>
+                      <p class="org-filter-hint">未分配组织的用户归在根节点下。</p>
                       <div class="tree" id="org-tree" role="group" aria-label="组织"></div>
+                      <div class="org-filter-footer">
+                        <button class="btn" type="button" id="org-filter-cancel">取消</button>
+                        <button class="btn btn-primary" type="button" id="org-filter-confirm">确认</button>
+                      </div>
                     </div>
                   </div>
                   <button class="btn org-action" type="button" id="btn-refresh-org"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg>刷新组织</button>
-                  <button class="btn org-action" type="button" id="btn-org-sync-details" aria-haspopup="dialog"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg>同步记录<span class="org-sync-failure-icon" id="org-sync-failure-icon" hidden role="img" aria-label="最近一次同步失败"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3v1"/></svg></span></button>
+                  <button class="btn org-action" type="button" id="btn-org-sync-details" aria-haspopup="dialog"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg>组织同步记录<span class="org-sync-failure-icon" id="org-sync-failure-icon" hidden role="img" aria-label="最近一次同步失败"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3v1"/></svg></span></button>
                   <div class="search-box icon-right">
                     <input class="input" id="user-search" aria-label="搜索用户" placeholder="请输入搜索内容" />
                     <span class="search-ico" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
@@ -1373,6 +1392,7 @@ table.data tr:hover td { background: #fafafa; }
                       <th>邮箱</th>
                       <th>手机号</th>
                       <th>组织信息</th>
+                      <th>兼岗信息</th>
                       <th>账号类型</th>
                       <th class="action-col">操作</th>
                     </tr>
@@ -1390,7 +1410,7 @@ table.data tr:hover td { background: #fafafa; }
                   <label>触发方式<select class="input" id="org-sync-demo-source"><option value="manual">手动刷新</option><option value="scheduled">定时任务</option></select></label>
                   <label>同步结果<select class="input" id="org-sync-demo-result"><option value="success">更新成功</option><option value="pending">需要管理员确认</option><option value="failure">同步失败</option></select></label>
                   <button class="btn btn-sm" id="org-sync-demo-start" type="button">开始演示</button>
-                </div><p>模拟后台处理，结果会更新至同步记录；刷新页面将重置全部演示数据。</p>
+                </div><p>模拟后台处理，结果会更新至组织同步记录；刷新页面将重置全部演示数据。</p>
               </details>
             </div>
           </div>
@@ -1497,19 +1517,6 @@ table.data tr:hover td { background: #fafafa; }
             <label for="uf-employee-no">SSO_ID</label>
             <input class="input" id="uf-employee-no" readonly disabled />
           </div>
-          <div class="form-row" id="uf-primary-row">
-            <label>主要岗位</label>
-            <div class="post-block" id="uf-primary-post">
-              <div class="post-line"><span>组织单位标示</span><b id="uf-org-code"></b></div>
-              <div class="post-line"><span>组织单位名称</span><b id="uf-org-name"></b></div>
-              <div class="post-line"><span>岗位标示</span><b id="uf-job-code"></b></div>
-              <div class="post-line"><span>岗位名称</span><b id="uf-job-name"></b></div>
-            </div>
-          </div>
-          <div class="form-row" id="uf-part-time-row">
-            <label>兼职岗</label>
-            <div id="uf-part-time-posts"></div>
-          </div>
         </form>
       </div>
       <div class="modal-footer">
@@ -1556,7 +1563,7 @@ table.data tr:hover td { background: #fafafa; }
 
   <div class="modal-mask" id="modal-org-sync">
     <div class="modal org-sync-modal" role="dialog" aria-modal="true" aria-labelledby="org-sync-modal-title">
-      <div class="modal-header"><h3 id="org-sync-modal-title">同步记录</h3><button class="btn-icon" type="button" data-close="modal-org-sync" aria-label="关闭">✕</button></div>
+      <div class="modal-header"><h3 id="org-sync-modal-title">组织同步记录</h3><button class="btn-icon" type="button" data-close="modal-org-sync" aria-label="关闭">✕</button></div>
       <div class="modal-body">
         <div class="org-sync-detail-status" id="org-sync-detail-status"></div>
         <dl class="org-sync-meta"><div><dt>触发源</dt><dd id="org-sync-detail-source"></dd></div><div><dt>开始时间</dt><dd id="org-sync-detail-start"></dd></div><div><dt>结束时间</dt><dd id="org-sync-detail-end"></dd></div></dl>
@@ -1895,6 +1902,9 @@ table.data tr:hover td { background: #fafafa; }
   const state = {
     page: "org-users",
     selectedOrgIds: new Set(),
+    includeDescendants: false,
+    pendingOrgIds: new Set(),
+    pendingIncludeDescendants: false,
     expanded: new Set(["c1", "s1", "d1", "d1-1", "d2", "s2"]),
     userSearch: "",
     userPage: 1,
@@ -2277,13 +2287,6 @@ table.data tr:hover td { background: #fafafa; }
     if (user) reflectEmployeeFields(user);
   }
 
-  const EMPTY_POST = "—";
-
-  function showPostValue(value) {
-    const text = String(value || "").trim();
-    return text || EMPTY_POST;
-  }
-
   function describePlacement(orgId, jobCode, jobName) {
     const node = orgId ? findNode(orgId) : null;
     if (!node) return null;
@@ -2308,52 +2311,17 @@ table.data tr:hover td { background: #fafafa; }
     return (user.partTimePosts || []).map((post) => describePlacement(post.orgId, post.jobCode, post.jobName)).filter(Boolean);
   }
 
-  function setPostValue(id, value) {
-    document.getElementById(id).textContent = showPostValue(value);
-  }
-
-  function renderUserPosts(user) {
-    const primary = user && user.orgId ? describePlacement(user.orgId, user.jobCode, user.jobName) : null;
-    setPostValue("uf-org-code", primary && primary.orgCode);
-    setPostValue("uf-org-name", primary && primary.orgName);
-    setPostValue("uf-job-code", primary && primary.jobCode);
-    setPostValue("uf-job-name", primary && primary.jobName);
-    const host = document.getElementById("uf-part-time-posts");
-    const posts = user ? partTimeViews(user) : [];
-    host.replaceChildren();
-    if (!posts.length) {
-      const empty = document.createElement("div");
-      empty.className = "post-empty";
-      empty.textContent = EMPTY_POST;
-      host.appendChild(empty);
-      return;
-    }
-    posts.forEach((post) => {
-      const block = document.createElement("div");
-      block.className = "post-block";
-      [
-        ["兼职组织单位标示", post.orgCode],
-        ["兼职组织单位名称", post.orgName],
-        ["兼职岗位标示", post.jobCode],
-        ["兼职岗位名称", post.jobName],
-      ].forEach(([label, value]) => {
-        const line = document.createElement("div");
-        line.className = "post-line";
-        const name = document.createElement("span");
-        name.textContent = label;
-        const text = document.createElement("b");
-        text.textContent = showPostValue(value);
-        line.appendChild(name);
-        line.appendChild(text);
-        block.appendChild(line);
-      });
-      host.appendChild(block);
-    });
+  function partTimeInfoLabel(user) {
+    return partTimeViews(user).map((post) => {
+      const orgName = String(post.orgName || "").trim();
+      const jobName = String(post.jobName || "").trim();
+      if (orgName && jobName) return orgName + " / " + jobName;
+      return orgName || jobName;
+    }).filter(Boolean).join("、");
   }
 
   function reflectEmployeeFields(user) {
     document.getElementById("uf-employee-no").value = user.employeeNo || "";
-    renderUserPosts(user);
   }
 
   function typeIcon(type) {
@@ -2501,7 +2469,7 @@ table.data tr:hover td { background: #fafafa; }
 
         const rowEl = document.createElement("div");
         rowEl.className = "tree-row";
-        const checked = picker ? selectedId === n.id : state.selectedOrgIds.has(n.id);
+        const checked = picker ? selectedId === n.id : state.pendingOrgIds.has(n.id);
         if (checked) rowEl.classList.add("active");
 
         const toggle = document.createElement("button");
@@ -2559,16 +2527,14 @@ table.data tr:hover td { background: #fafafa; }
         }
 
 
-        rowEl.addEventListener("click", () => {
+        rowEl.addEventListener("click", (event) => {
+          event.stopPropagation();
           if (picker) {
             if (onSelect) onSelect(n);
             return;
           }
-          if (state.selectedOrgIds.has(n.id)) state.selectedOrgIds.delete(n.id);
-          else state.selectedOrgIds.add(n.id);
-          state.userPage = 1;
+          togglePendingOrg(n.id);
           renderMainTree();
-          renderUsers();
         });
 
         row.appendChild(rowEl);
@@ -2588,16 +2554,47 @@ table.data tr:hover td { background: #fafafa; }
     container.appendChild(renderNodes(rootNodes, 0));
   }
 
+  function pruneOrgSelection(ids) {
+    [...ids].filter((id) => !findNode(id)).forEach((id) => ids.delete(id));
+  }
+
+  function includeChildrenEnabled() {
+    const input = document.getElementById("org-filter-include-children");
+    return !!(input && input.checked);
+  }
+
+  function togglePendingOrg(id) {
+    const selected = state.pendingOrgIds;
+    const include = includeChildrenEnabled();
+    state.pendingIncludeDescendants = include;
+    if (include) {
+      const ids = collectDescendantIds(id);
+      const turningOff = selected.has(id);
+      ids.forEach((nodeId) => (turningOff ? selected.delete(nodeId) : selected.add(nodeId)));
+      return;
+    }
+    if (selected.has(id)) selected.delete(id);
+    else selected.add(id);
+  }
+
+  function expandPendingDescendants() {
+    [...state.pendingOrgIds].forEach((id) => {
+      collectDescendantIds(id).forEach((nodeId) => state.pendingOrgIds.add(nodeId));
+    });
+  }
+
   function updateOrgFilterToggle() {
     const button = document.getElementById("org-filter-toggle");
     if (!button) return;
     const names = [...state.selectedOrgIds].map((id) => (findNode(id) ? findNode(id).name : id));
-    button.textContent = !names.length ? "组织" : (names.length === 1 ? "组织：" + names[0] : "组织：" + names.length + " 项");
+    const empty = !names.length;
+    button.classList.toggle("is-empty", empty);
+    button.textContent = empty ? "组织" : (names.length === 1 ? "组织：" + names[0] : "组织：" + names.length + " 项");
   }
 
   function renderMainTree() {
-    const removed = [...state.selectedOrgIds].filter((id) => !findNode(id));
-    removed.forEach((id) => state.selectedOrgIds.delete(id));
+    pruneOrgSelection(state.selectedOrgIds);
+    pruneOrgSelection(state.pendingOrgIds);
     renderOrgTree(document.getElementById("org-tree"));
     updateOrgFilterToggle();
   }
@@ -2611,13 +2608,62 @@ table.data tr:hover td { background: #fafafa; }
     panel.style.left = Math.round(Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8))) + "px";
   }
 
-  document.getElementById("org-filter-toggle").addEventListener("click", (event) => {
-    event.stopPropagation();
+  function setOrgFilterOpen(open) {
     const panel = document.getElementById("org-filter-panel");
-    const open = panel.hidden;
     if (open) placeOrgFilterPanel();
     panel.hidden = !open;
     document.getElementById("org-filter-toggle").setAttribute("aria-expanded", String(open));
+  }
+
+  function openOrgFilter() {
+    state.pendingOrgIds = new Set(state.selectedOrgIds);
+    state.pendingIncludeDescendants = state.includeDescendants;
+    document.getElementById("org-filter-include-children").checked = state.includeDescendants;
+    setOrgFilterOpen(true);
+    renderMainTree();
+  }
+
+  function closeOrgFilter() {
+    setOrgFilterOpen(false);
+    renderMainTree();
+  }
+
+  function cancelOrgFilter() {
+    state.pendingOrgIds = new Set(state.selectedOrgIds);
+    state.pendingIncludeDescendants = state.includeDescendants;
+    document.getElementById("org-filter-include-children").checked = state.includeDescendants;
+    closeOrgFilter();
+  }
+
+  function confirmOrgFilter() {
+    state.includeDescendants = includeChildrenEnabled();
+    state.pendingIncludeDescendants = state.includeDescendants;
+    state.selectedOrgIds = new Set(state.pendingOrgIds);
+    state.userPage = 1;
+    closeOrgFilter();
+    renderUsers();
+  }
+
+  document.getElementById("org-filter-toggle").addEventListener("click", (event) => {
+    event.stopPropagation();
+    if (document.getElementById("org-filter-panel").hidden) openOrgFilter();
+    else cancelOrgFilter();
+  });
+  document.getElementById("org-filter-panel").addEventListener("click", (event) => {
+    event.stopPropagation();
+  });
+  document.getElementById("org-filter-include-children").addEventListener("change", () => {
+    state.pendingIncludeDescendants = includeChildrenEnabled();
+    if (state.pendingIncludeDescendants) expandPendingDescendants();
+    renderMainTree();
+  });
+  document.getElementById("org-filter-cancel").addEventListener("click", (event) => {
+    event.stopPropagation();
+    cancelOrgFilter();
+  });
+  document.getElementById("org-filter-confirm").addEventListener("click", (event) => {
+    event.stopPropagation();
+    confirmOrgFilter();
   });
   window.addEventListener("resize", () => {
     if (!document.getElementById("org-filter-panel").hidden) placeOrgFilterPanel();
@@ -2625,8 +2671,8 @@ table.data tr:hover td { background: #fafafa; }
   document.addEventListener("click", (event) => {
     const filter = document.getElementById("org-filter");
     if (filter.contains(event.target)) return;
-    document.getElementById("org-filter-panel").hidden = true;
-    document.getElementById("org-filter-toggle").setAttribute("aria-expanded", "false");
+    if (document.getElementById("org-filter-panel").hidden) return;
+    cancelOrgFilter();
   });
 
   // Background synchronization is simulated locally for this frontend-only POC.
@@ -2965,6 +3011,10 @@ table.data tr:hover td { background: #fafafa; }
     return pathOf(user.orgId).join(" / ");
   }
 
+  function plainDash(text) {
+    return text ? escapeHtml(text) : "-";
+  }
+
   function renderUsers() {
     const tbody = document.getElementById("user-tbody");
     const empty = document.getElementById("user-empty");
@@ -2980,7 +3030,8 @@ table.data tr:hover td { background: #fafafa; }
       const orgInfo = orgInfoLabel(user);
       const orgHtml = orgInfo
         ? orgInfo.split(" / ").map((part) => escapeHtml(part)).join("<wbr> / ")
-        : '<span class="muted">—</span>';
+        : "-";
+      const partInfo = partTimeInfoLabel(user);
       const tr = document.createElement("tr");
       tr.innerHTML = `
         <td>${escapeHtml(user.name)}</td>
@@ -2988,6 +3039,7 @@ table.data tr:hover td { background: #fafafa; }
         <td>${dash(user.email)}</td>
         <td>${dash(user.phone)}</td>
         <td class="org-cell" title="${escapeHtml(orgInfo)}">${orgHtml}</td>
+        <td class="part-time-cell">${plainDash(partInfo)}</td>
         <td class="role-cell">${roleText(user.roleIds)}</td>
         <td class="actions-cell action-col"><button class="btn-link" type="button" data-view="${user.id}">查看</button></td>`;
       tbody.appendChild(tr);
@@ -3057,7 +3109,6 @@ table.data tr:hover td { background: #fafafa; }
       document.getElementById("uf-phone").value = user.phone || "";
       document.getElementById("uf-employee-no").value = user.employeeNo || "";
       fillAccountType(user.roleIds);
-      renderUserPosts(user);
     } else {
       document.getElementById("uf-id").value = "";
       document.getElementById("uf-name").value = "";
@@ -3067,7 +3118,6 @@ table.data tr:hover td { background: #fafafa; }
       document.getElementById("uf-phone").value = "";
       document.getElementById("uf-employee-no").value = "";
       fillAccountType(["r-user"]);
-      renderUserPosts(null);
     }
     openModal("modal-user");
   }

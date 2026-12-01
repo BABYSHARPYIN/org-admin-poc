@@ -40,7 +40,7 @@ function loadPage({ stored, syncDelay = 25, tree } = {}) {
     const entry = get('btn-org-sync-details');
     assert.equal(entry.hidden, false, 'latest task progress entry must be visible');
     assert.equal(entry.disabled, false, 'progress entry must remain clickable');
-    assert.equal(entry.textContent.trim(), '同步记录');
+    assert.equal(entry.textContent.trim(), '组织同步记录');
     entry.click();
     assert(get('modal-org-sync').classList.contains('show'), 'details dialog should open');
   };
@@ -82,7 +82,7 @@ async function main() {
   const baseline = loadPage();
   try {
     assert.equal(typeof baseline.window.__orgSyncDemo?.start, 'function', 'async organization task entry must exist');
-    assert.equal(baseline.text('org-sync-modal-title'), '同步记录', 'progress modal must use a single consistent title');
+    assert.equal(baseline.text('org-sync-modal-title'), '组织同步记录', 'progress modal must use a single consistent title');
     for (const id of ['org-sync-row', 'org-sync-status', 'org-sync-detail-summary', 'org-sync-detail-count', 'org-sync-detail-users', 'org-sync-detail-permission', 'org-sync-detail-note']) {
       assert.equal(baseline.document.getElementById(id), null, `${id} must be removed from the compact interface`);
     }
@@ -96,7 +96,7 @@ async function main() {
     const page = loadPage();
     try {
       assert.equal(page.text('btn-refresh-org'), '刷新组织');
-      assert.equal(page.text('btn-org-sync-details'), '同步记录');
+      assert.equal(page.text('btn-org-sync-details'), '组织同步记录');
       assert.equal(page.get('btn-refresh-org').disabled, false);
       page.openDetails();
       assert.match(page.text('org-sync-detail-status'), /暂无同步任务/);
@@ -230,15 +230,19 @@ async function main() {
       search.value = 'liuyang';
       search.dispatchEvent(new page.window.Event('input'));
       const cell = page.document.querySelector('#user-tbody .org-cell');
-      assert.equal(cell?.textContent.trim(), '—', 'user without an organization must display —');
+      assert.equal(cell?.textContent.trim(), '-', 'user without an organization must display -');
+      const confirmFilter = () => page.get('org-filter-confirm').click();
       const root = [...page.document.querySelectorAll('#org-tree .tree-label')].find((label) => label.textContent === '星河科技集团')?.closest('.tree-row');
       assert(root, 'root filter must exist');
       root.click();
+      confirmFilter();
       assert(page.text('user-tbody').includes('liuyang'), 'root filter must actually include the user');
       root.click();
+      confirmFilter();
       const department = [...page.document.querySelectorAll('#org-tree .tree-label')].find((label) => label.textContent === '研发部')?.closest('.tree-row');
       assert(department, 'department filter must exist');
       department.click();
+      confirmFilter();
       assert(!page.text('user-tbody').includes('liuyang'), 'no-organization users must not appear under child departments');
       page.get('btn-create-user').click();
       page.get('uf-name').value = '无组织新用户';
@@ -249,11 +253,16 @@ async function main() {
       search.dispatchEvent(new page.window.Event('input'));
       const selected = page.document.querySelector('#org-tree .tree-row.active');
       if (selected) selected.click();
-      assert.equal(page.document.querySelector('#user-tbody .org-cell')?.textContent.trim(), '—', 'new user without organization must display —');
+      confirmFilter();
+      assert.equal(page.document.querySelector('#user-tbody .org-cell')?.textContent.trim(), '-', 'new user without organization must display -');
+      const partCell = page.document.querySelector('#user-tbody .part-time-cell');
+      assert.equal(partCell?.textContent.trim(), '-', 'new user without a part-time post must display -');
       const rootAgain = [...page.document.querySelectorAll('#org-tree .tree-label')].find((label) => label.textContent === '星河科技集团')?.closest('.tree-row');
       rootAgain.click();
+      confirmFilter();
       assert(page.text('user-tbody').includes('root-user-test'), 'new user without organization must appear under the root filter');
       rootAgain.click();
+      confirmFilter();
       page.assertHealthy();
     } finally { page.dom.window.close(); }
   });
